@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker Full-Stack Dashboard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 640px; margin: 40px auto; padding: 0 20px; }
+    h1 { color: #38bdf8; }
+    .card { background: #1e293b; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+    form { display: flex; gap: 10px; }
+    input { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+    button { padding: 10px 18px; border: none; border-radius: 6px; background: #38bdf8; color: #0f172a; font-weight: 600; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { background: #0f172a; padding: 12px; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    small { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <h1>Docker + FastAPI + PostgreSQL</h1>
+  <div class="card">
+    <form id="task-form">
+      <input type="text" id="task-input" placeholder="Add a new item to PostgreSQL..." required />
+      <button type="submit">Save</button>
+    </form>
+  </div>
+  <div class="card">
+    <h3>Saved Records</h3>
+    <ul id="task-list"></ul>
+  </div>
+
+  <script>
+    async function loadTasks() {
+      const res = await fetch('/api/tasks');
+      const tasks = await res.json();
+      const list = document.getElementById('task-list');
+      list.innerHTML = tasks.map(t =>
+        `<li><span>${t.title}</span><small>#${t.id}</small></li>`
+      ).join('');
+    }
+
+    document.getElementById('task-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('task-input');
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: input.value })
+      });
+      input.value = '';
+      loadTasks();
+    });
+
+    loadTasks();
+  </script>
+</body>
+</html>
