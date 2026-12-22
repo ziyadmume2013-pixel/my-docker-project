@@ -1,0 +1,48 @@
+name: Docker Compose CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and start Docker Compose stack
+        run: docker compose up -d --build
+
+      - name: Wait for web service and verify endpoints
+        run: |
+          for i in {1..15}; do
+            if curl -s http://localhost:8000/api/tasks > /dev/null; then
+              echo "Web service is healthy!"
+              break
+            fi
+            echo "Waiting for FastAPI and PostgreSQL..."
+            sleep 2
+          done
+
+          # Test HTML dashboard returns HTTP 200
+          curl -f http://localhost:8000/
+
+          # Test writing a record to PostgreSQL via API
+          curl -f -X POST http://localhost:8000/api/tasks \
+            -H "Content-Type: application/json" \
+            -d '{"title": "GitHub Actions CI Test"}'
+
+          # Test reading the record back
+          curl -f http://localhost:8000/api/tasks | grep "GitHub Actions CI Test"
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Tear down containers
+        if: always()
+        run: docker compose down -v
